@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /words
+Disallow: /teacher
+Disallow: /review
+Disallow: /api/
+
+Sitemap: https://www.athomels.com/sitemap.xml

@@ -2,6 +2,9 @@
   "framework": null,
   "outputDirectory": "public",
   "cleanUrls": true,
+  "redirects": [
+    { "source": "/:path*", "has": [{ "type": "host", "value": "athomels.vercel.app" }], "destination": "https://www.athomels.com/:path*", "permanent": true }
+  ],
   "rewrites": [{ "source": "/api/:name", "destination": "/api/handler?name=:name" }],
   "functions": { "api/handler.js": { "maxDuration": 30 } }
 }
