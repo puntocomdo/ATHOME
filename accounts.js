@@ -1,5 +1,7 @@
 // Sign-up requests, approval, admin edits, username login and admin code. Storage comes from db.js (Supabase or files).
 const crypto=require('crypto'),DB=require('./db'),DAY=864e5,hits={};
+// Address written in the approval message: always the real domain (never a vercel.app address), except when testing on your own computer.
+const SITE=process.env.SITE_URL||'https://www.athomels.com';
 const limited=(k,max,ms)=>{const n=Date.now();hits[k]=(hits[k]||[]).filter(t=>n-t<ms);if(hits[k].length>=max)return true;hits[k].push(n);return false};
 const slug=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z]/g,'').slice(0,12)||'student';
 const clean=(s,n=80)=>String(s||'').replace(/[<>]/g,'').trim().slice(0,n);
@@ -19,7 +21,7 @@ exports.grade=v=>{if(/^\s*pf\s*$/i.test(String(v)))return 0;const n=parseInt(v);
 const startW=v=>{const m=String(v||"").match(/^(\d{1,2})-(\d)$/);return m&&+m[1]>=1&&+m[2]>=1?m[1]+"-"+m[2]:""};
 const dateMs=v=>{if(v==null||v==='')return null;if(typeof v=='number')return v;const d=Date.parse(String(v)+'T23:59:59');return isNaN(d)?null:d};
 exports.handle=async(q,s,u,p,body,send)=>{
- const P=u.pathname,ip=q.socket.remoteAddress||'?',origin=(q.headers['x-forwarded-proto']||'http')+'://'+q.headers.host;
+ const P=u.pathname,ip=q.socket.remoteAddress||'?',origin=/^(localhost|127\.0\.0\.1)(:|$)/.test(q.headers.host||'')?'http://'+q.headers.host:SITE;
  const fail=(c,m)=>{s.writeHead(c,{'content-type':'application/json'});s.end(JSON.stringify({error:m}));return true};
  if(P=='/api/admin-login'&&q.method=='POST'){const b=await body(q);if(!SECRET()){send(s,{token:adminToken(),open:true});return true}
   if(limited('ad'+ip,10,6e5))return fail(429,'Too many tries. Please wait a few minutes.');

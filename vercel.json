@@ -3,6 +3,7 @@
   "outputDirectory": "public",
   "cleanUrls": true,
   "redirects": [
+    { "source": "/", "has": [{ "type": "host", "value": "athomels.vercel.app" }], "destination": "https://www.athomels.com/", "permanent": true },
     { "source": "/:path*", "has": [{ "type": "host", "value": "athomels.vercel.app" }], "destination": "https://www.athomels.com/:path*", "permanent": true }
   ],
   "rewrites": [{ "source": "/api/:name", "destination": "/api/handler?name=:name" }],
