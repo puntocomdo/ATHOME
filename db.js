@@ -71,3 +71,14 @@ exports.wordsFor=async(grade,school)=>{let all=[];
  const out={en:{},es:{}};
  for(const w of all){const k=w.lang+w.unit+'-'+w.week;if(ok[k]!=tot[k])continue;const g=out[w.lang]||(out[w.lang]={}),wk=w.unit+'-'+w.week,o={w:w.word,d:w.definition,s:w.sentence};if(w.photo)o.img=imgUrl(w.photo);if(w.school&&w.school!=exports.GENERAL)o.sc=w.school;if(w.sight)o.sg=1;(g[wk]=g[wk]||[]).push(o)}
  return out};
+
+// ---------- settings (payment info shown at sign-up) and transfer receipts ----------
+exports.getSetting=async k=>{if(SB){const r=await sb('GET',`settings?key=eq.${enc(k)}&select=value&limit=1`);return r[0]?r[0].value:null}return rf('settings.json',{})[k]||null};
+exports.setSetting=async(k,v)=>{if(SB){await sb('POST','settings?on_conflict=key',[{key:k,value:v,updated:Date.now()}],'resolution=merge-duplicates,return=minimal');return}const a=rf('settings.json',{});a[k]=v;wf('settings.json',a)};
+// Receipts live in the PRIVATE "receipts" bucket; only the admin gets a short-lived link to look at one.
+exports.uploadReceipt=async(name,buf,type)=>{if(SB){const k=process.env.SUPABASE_SERVICE_KEY,r=await fetch(`${base}/storage/v1/object/receipts/${enc(name)}`,{method:'POST',headers:{apikey:k,Authorization:'Bearer '+k,'content-type':type,'x-upsert':'true'},body:buf});
+  if(!r.ok)throw new Error('Could not save the receipt: '+(await r.text()).slice(0,120));return name}
+ const dir=DD+'/receipts';fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(dir+'/'+name,buf);return name};
+exports.receiptLink=async name=>{if(!name)return'';if(SB){const k=process.env.SUPABASE_SERVICE_KEY,r=await fetch(`${base}/storage/v1/object/sign/receipts/${enc(name)}`,{method:'POST',headers:{apikey:k,Authorization:'Bearer '+k,'content-type':'application/json'},body:JSON.stringify({expiresIn:600})});
+  if(!r.ok)throw new Error('Could not open the receipt.');const j=await r.json();return base+'/storage/v1'+(j.signedURL||j.signedUrl)}
+ return ''};

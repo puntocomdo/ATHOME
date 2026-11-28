@@ -44,3 +44,10 @@ alter table words enable row level security;
 -- Schools that have words (for the school filter on the Words page). Already created in your project.
 create or replace view word_schools with (security_invoker = true) as select school, count(*)::int as n from words group by school;
 revoke all on word_schools from anon, authenticated;
+
+-- Payment by bank transfer (Oct/Nov 2026). Already created in your project.
+create table if not exists settings (key text primary key, value jsonb not null default '{}'::jsonb, updated bigint); -- key 'pay' = bank details shown at sign-up
+alter table settings enable row level security;
+alter table accounts add column if not exists receipt text not null default '';  -- file name in the PRIVATE storage bucket "receipts"
+alter table accounts add column if not exists receipt_at bigint;
+-- storage bucket "receipts": private, 5 MB max, jpg/png/webp/pdf. Only the admin page gets a 10-minute link to view a receipt.

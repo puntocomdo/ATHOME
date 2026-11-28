@@ -1,10 +1,10 @@
 // All account, admin and progress routes. Used by the Vercel function (api/handler.js) and by the local server (server.js).
 const A=require('./accounts'),DB=require('./db'),PH=require('./photos'),SEED=require('./seed');
-const ADMIN=['/api/progress-all','/api/requests','/api/approve','/api/update','/api/reject','/api/renew','/api/words-admin','/api/word-save','/api/word-delete','/api/words-import','/api/words-stats','/api/photo-search','/api/photo-set','/api/words-photos','/api/words-seed','/api/words-delete'];
+const ADMIN=['/api/progress-all','/api/requests','/api/approve','/api/update','/api/reject','/api/renew','/api/words-admin','/api/word-save','/api/word-delete','/api/words-import','/api/words-stats','/api/photo-search','/api/photo-set','/api/words-photos','/api/words-seed','/api/words-delete','/api/pay-info-save','/api/receipt-view'];
 const json=(s,c,o)=>{s.statusCode=c;s.setHeader('content-type','application/json');s.end(JSON.stringify(o))};
 exports.body=async r=>{if(r.body!==undefined&&r.body!==null){if(Buffer.isBuffer(r.body))r.body=r.body.toString();if(typeof r.body=='string'){try{return r.body?JSON.parse(r.body):{}}catch(e){return{}}}return r.body}
  if(r.readableEnded)return{};
- return new Promise(res=>{let b='';r.on('data',c=>{b+=c;if(b.length>3e5)r.destroy()});r.on('end',()=>{try{res(b?JSON.parse(b):{})}catch(e){res({})}})})};
+ return new Promise(res=>{let b='';r.on('data',c=>{b+=c;if(b.length>6e6)r.destroy()});r.on('end',()=>{try{res(b?JSON.parse(b):{})}catch(e){res({})}})})};
 const send=(s,o)=>json(s,200,o);
 exports.handle=async(q,s,u)=>{const p=u.searchParams,P=u.pathname;
  if(!P.startsWith('/api/'))return false;

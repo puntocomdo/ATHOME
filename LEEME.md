@@ -56,3 +56,8 @@ Agregar y editar palabras, aprobar o rechazar, **asignar o cambiar usernames**, 
 - **Fotos automáticas**: ahora busca una palabra a la vez (antes buscaba 12 al mismo tiempo y Pixabay las rechazaba). Si hay un problema con la llave, la página te dice exactamente cuál.
 - **Lista "General"**: palabras normales de PF a 5to (inglés y español) para los colegios que no tienen lista propia. Tienen el colegio **General**. Un niño de otro colegio ve automáticamente la lista General; Colegio Continental sigue viendo la suya.
 - **Practicar** (botón en el mapa y pestaña abajo): el niño ve una foto (o escucha el significado) y toca la palabra correcta entre 4. Gana gemas igual que en las semanas.
+
+## 8. Pago por transferencia (noviembre 2026)
+- En el admin toca **Pago** y escribe banco, tipo de cuenta, número, a nombre de, cédula/RNC, monto y una nota. Los padres lo ven al registrarse (en la app y en /signup). Si dejas el número de cuenta vacío, no se muestra nada.
+- Los padres suben el **comprobante** (foto o PDF) al registrarse, o después en **Revisar mi solicitud** con su código.
+- En **Solicitudes** cada niño muestra **💳 Ver comprobante** o **Sin comprobante**. Los comprobantes son privados: solo se ven desde el admin.

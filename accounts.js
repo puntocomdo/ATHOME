@@ -1,6 +1,7 @@
 // Sign-up requests, approval, admin edits, username login and admin code. Storage comes from db.js (Supabase or files).
 const crypto=require('crypto'),DB=require('./db'),DAY=864e5,hits={};
 // Address written in the approval message: always the real domain (never a vercel.app address), except when testing on your own computer.
+const PAYF=['bank','type','account','holder','id','amount','note'],RTYPES={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'};
 const SITE=process.env.SITE_URL||'https://www.athomels.com';
 const limited=(k,max,ms)=>{const n=Date.now();hits[k]=(hits[k]||[]).filter(t=>n-t<ms);if(hits[k].length>=max)return true;hits[k].push(n);return false};
 const slug=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z]/g,'').slice(0,12)||'student';
@@ -34,7 +35,7 @@ exports.handle=async(q,s,u,p,body,send)=>{
  if(P=='/api/signup-status'){if(limited('st'+ip,30,36e5))return fail(429,'Too many requests.');
   const r=await DB.accountBy('id',String(p.get('code')||'').toUpperCase().trim());if(!r)return fail(404,'Request not found.');
   const o={status:r.status,child:r.child};if(r.status=='pending')o.hoursLeft=Math.max(0,Math.ceil(24-(Date.now()-r.created)/36e5));
-  if(r.status=='approved'){o.username=r.username;o.exp=r.exp}if(r.status=='rejected')o.reason=r.reason||'';send(s,o);return true}
+  o.receipt=!!r.receipt;if(r.status=='approved'){o.username=r.username;o.exp=r.exp}if(r.status=='rejected')o.reason=r.reason||'';send(s,o);return true}
  if(P=='/api/login'&&q.method=='POST'){const b=await body(q);if(limited('lg'+ip+clean(b.user,30),10,6e5)||limited('lgip'+ip,30,6e5))return fail(429,'Too many tries. Please wait a few minutes.');
   const r=await DB.accountBy('username',String(b.user||'').toLowerCase().trim());
   if(!r)return fail(401,'This username is not active yet.');if(r.status=='rejected')return fail(403,'This account was not approved.');if(r.status!='approved')return fail(403,'Your account is waiting for approval.');
@@ -57,4 +58,14 @@ exports.handle=async(q,s,u,p,body,send)=>{
   r.status='rejected';r.reason=clean(b.reason,200);await DB.saveAccount(r);send(s,{ok:1});return true}
  if(P=='/api/renew'&&q.method=='POST'){const b=await body(q),r=await DB.accountBy('id',String(b.id||''));if(!r||r.status!='approved')return fail(404,'Not found');
   r.exp=Math.max(Date.now(),r.exp)+365*DAY;await DB.saveAccount(r);send(s,{exp:r.exp});return true}
+ // ---------- payment info (shown at sign-up) and transfer receipts ----------
+ if(P=='/api/pay-info'){send(s,(await DB.getSetting('pay'))||{});return true}
+ if(P=='/api/pay-info-save'&&q.method=='POST'){const b=await body(q),o={};for(const k of PAYF)o[k]=clean(b[k],k=='note'?300:80);await DB.setSetting('pay',o);send(s,o);return true}
+ if(P=='/api/receipt'&&q.method=='POST'){if(limited('rc'+ip,12,36e5))return fail(429,'Too many uploads. Please try again later.');
+  const b=await body(q),r=await DB.accountBy('id',String(b.code||'').toUpperCase().trim());if(!r)return fail(404,'Request not found.');if(r.status=='rejected')return fail(403,'This account was not approved.');
+  const ext=RTYPES[String(b.type||'')];if(!ext)return fail(400,'Please upload a photo or a PDF.');
+  const buf=Buffer.from(String(b.data||''),'base64');if(!buf.length)return fail(400,'Please upload a photo or a PDF.');if(buf.length>4e6)return fail(400,'The file is too big (max 4 MB).');
+  r.receipt=await DB.uploadReceipt(`${r.id}-${Date.now()}.${ext}`,buf,b.type);r.receipt_at=Date.now();await DB.saveAccount(r);send(s,{ok:1});return true}
+ if(P=='/api/receipt-view'){const r=await DB.accountBy('id',String(p.get('id')||''));if(!r||!r.receipt)return fail(404,'No receipt yet.');
+  try{send(s,{url:await DB.receiptLink(r.receipt),pdf:/\.pdf$/.test(r.receipt),at:r.receipt_at})}catch(e){fail(500,String(e.message||e))}return true}
  return false};
